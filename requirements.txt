@@ -1,0 +1,8 @@
+# No required dependencies — the chatbot runs on the Python 3.10+
+# standard library alone (TF-IDF retrieval + extractive answers).
+#
+# Optional upgrades (install only what you need):
+# pypdf                 # read PDF documents
+# sentence-transformers # local neural embeddings instead of TF-IDF
+# fastapi               # HTTP API (api.py)
+# uvicorn               # server for the FastAPI app
