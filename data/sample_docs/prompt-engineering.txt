@@ -1,0 +1,9 @@
+Prompt Engineering Basics.
+
+Prompt engineering is the practice of writing instructions for a language model so that it produces the output you actually want. A clear prompt states the task, gives the necessary context, specifies the output format, and mentions any constraints such as word limits or things to avoid.
+
+Few-shot prompting means including a few examples of input and desired output inside the prompt. Examples teach the model the pattern far more reliably than describing the pattern in words. Zero-shot prompting, by contrast, gives no examples and relies on the instruction alone.
+
+Structured output is another key technique. Asking the model to reply in JSON with named keys makes the response easy for software to parse. When a model ignores the requested format, the fix is usually a shorter, more explicit instruction plus one example of the exact format.
+
+Temperature controls randomness. A low temperature makes answers more focused and repeatable, which is what you want for evaluation, extraction and factual question answering. A higher temperature makes answers more varied and creative, which suits brainstorming and story writing.

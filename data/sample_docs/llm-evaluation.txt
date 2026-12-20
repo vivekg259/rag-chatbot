@@ -1,0 +1,9 @@
+How LLM Evaluation Works.
+
+LLM evaluation means measuring how good a language model's responses are, instead of trusting a few impressive demos. Evaluators usually check three things: accuracy, meaning whether the answer is factually correct; instruction-following, meaning whether the model obeyed constraints such as length, format and tone; and safety, meaning whether the response contains harmful, biased or unsupported content.
+
+A hallucination is a confident statement that is not supported by evidence. Common hallucination signals include invented numbers, fake citations, made-up URLs and absolute claims such as always or guaranteed. Human reviewers flag these during annotation, and automated checks can pre-flag suspicious responses so reviewers spend time where it matters most.
+
+One popular automated method is LLM-as-judge, where a second, stronger model grades the first model's answer against a rubric. It is fast and cheap, but it can inherit the judge model's biases, so teams usually combine it with human spot-checks and simple heuristic checks.
+
+Good evaluation datasets are small but carefully chosen. Each row contains a prompt, the model's response, and ideally an expected answer or a set of constraints. Scores are then aggregated into averages and pass rates, and the worst rows are inspected manually to find patterns, such as the model ignoring JSON format instructions or inventing dates.
