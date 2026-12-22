@@ -1,12 +1,16 @@
 """Tests — run with:  python -m unittest discover -s tests -v"""
 
+import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from rag.answer import extractive_answer
 from rag.index import TfidfIndex
 from rag.ingest import build_chunks, chunk_text
+from rag.web import tavily_search
 
 
 class TestChunking(unittest.TestCase):
@@ -52,6 +56,45 @@ class TestAnswer(unittest.TestCase):
 
     def test_no_hits_says_dont_know(self):
         self.assertIn("don't know", extractive_answer("anything", []))
+
+
+class TestWebSearch(unittest.TestCase):
+    def test_missing_key_is_a_clear_error(self):
+        with patch.dict(os.environ, {}, clear=True):
+            with self.assertRaisesRegex(RuntimeError, "TAVILY_API_KEY"):
+                tavily_search("latest RAG news")
+
+    def test_results_become_citation_ready_chunks(self):
+        payload = {"results": [{
+            "title": "Example update",
+            "url": "https://example.com/update",
+            "content": "A current result with enough detail to cite.",
+            "score": 0.91,
+        }]}
+
+        class FakeResponse:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return json.dumps(payload).encode()
+
+        with patch.dict(os.environ, {"TAVILY_API_KEY": "test-key"}), \
+                patch("rag.web.urllib.request.urlopen",
+                      return_value=FakeResponse()) as urlopen:
+            hits = tavily_search("latest RAG news", max_results=2)
+
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0][0].source,
+                         "Example update (https://example.com/update)")
+        self.assertEqual(hits[0][1], 0.91)
+        request = urlopen.call_args.args[0]
+        self.assertEqual(request.headers["Authorization"],
+                         "Bearer test-key")
+        self.assertEqual(json.loads(request.data)["max_results"], 2)
 
 
 if __name__ == "__main__":
