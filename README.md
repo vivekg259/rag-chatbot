@@ -6,9 +6,10 @@ Generation pipeline in pure Python.
 **Runs fully offline by default:** TF-IDF retrieval + extractive answers
 with citations, no API key, no packages to install, no cost. Add a
 Gemini or OpenAI key and the same retrieved chunks are sent to the model
-for generated, citation-backed answers. Optional upgrades: local neural
-embeddings (`sentence-transformers`), PDF ingestion (`pypdf`) and a
-FastAPI HTTP endpoint.
+for generated, citation-backed answers. With `--web`, live Tavily search
+results join the local chunks in the same citation list. Optional
+upgrades: local neural embeddings (`sentence-transformers`), PDF
+ingestion (`pypdf`) and a FastAPI HTTP endpoint.
 
 Built by **Vivek Gupta** (Generative AI / LLM evaluation).
 
@@ -41,6 +42,7 @@ Built by **Vivek Gupta** (Generative AI / LLM evaluation).
 | `rag/ingest.py` | Load `.txt`/`.md` (and `.pdf` via optional `pypdf`); chunk with overlap |
 | `rag/index.py` | TF-IDF index (stdlib only) + optional sentence-transformers index |
 | `rag/answer.py` | Extractive answers; optional Gemini/OpenAI grounded generation |
+| `rag/web.py` | Optional Tavily live web search, converted to cited chunks |
 | `rag/cli.py` | `ask`, `chat` and `index` commands |
 | `api.py` | Optional FastAPI endpoint (`POST /ask`) |
 | `data/sample_docs/` | 3 sample documents (RAG, LLM evaluation, prompt engineering) |
@@ -78,6 +80,10 @@ python -m rag.cli chat --docs path/to/my_docs
 # Build a reusable index once, then query it
 python -m rag.cli index --docs path/to/my_docs --save index.json
 python -m rag.cli ask "What is the leave policy?" --index index.json
+
+# Add live web results to your local documents (key from environment)
+export TAVILY_API_KEY=<your-key>
+python -m rag.cli ask "What changed in RAG this month?" --web
 
 # Generated answers instead of extractive ones (key from environment)
 export GEMINI_API_KEY="your-key"   # or OPENAI_API_KEY
@@ -118,7 +124,7 @@ pip install fastapi uvicorn
 uvicorn api:app --reload
 curl -X POST http://127.0.0.1:8000/ask \
   -H "Content-Type: application/json" \
-  -d '{"question": "What is RAG?"}'
+  -d '{"question": "What is RAG?", "web": true}'
 ```
 
 ## Tests
@@ -138,7 +144,9 @@ python -m unittest discover -s tests -v
   your documents with a citation. LLM mode is more fluent, so its prompt
   restricts the model to the retrieved context and demands citations; any
   API failure falls back to extractive mode instead of crashing.
-- **Keys live in the environment only**, never in code.
+- **Keys live in the environment only**, never in code. If Tavily is
+  unavailable or its key is missing, `--web` warns and the local-document
+  answer still works.
 - Natural next steps: a vector database (Chroma/FAISS) for large corpora,
   hybrid keyword+vector search, re-ranking, and answer evaluation with
   the companion [LLM Eval Tool](../llm-eval-tool).
