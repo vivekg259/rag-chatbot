@@ -16,6 +16,7 @@ import sys
 from .answer import answer
 from .index import TfidfIndex, build_index
 from .ingest import build_chunks
+from .web import tavily_search
 
 DEFAULT_DOCS = "data/sample_docs"
 
@@ -27,8 +28,16 @@ def _load_index(args) -> object:
     return build_index(chunks, embedder=args.embedder)
 
 
-def _ask(index, question: str, top_k: int, mode: str) -> None:
+def _ask(index, question: str, top_k: int, mode: str,
+         use_web: bool = False) -> None:
     hits = index.search(question, top_k=top_k)
+    if use_web:
+        try:
+            # Local documents stay first; live results extend the same
+            # citation list instead of replacing the user's own sources.
+            hits = hits + tavily_search(question, max_results=top_k)
+        except Exception as exc:  # missing key/network: keep local answer
+            print(f"warning: {exc}", file=sys.stderr)
     text, mode_used = answer(question, hits, mode=mode)
     print(f"\nAnswer ({mode_used}):\n{text}")
     if hits:
@@ -56,6 +65,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--top-k", type=int, default=3)
         p.add_argument("--mode", choices=["auto", "extractive", "gemini",
                                           "openai"], default="auto")
+        p.add_argument("--web", action="store_true",
+                       help="also search the live web with Tavily "
+                            "(needs TAVILY_API_KEY)")
 
     p_ask = sub.add_parser("ask", help="ask one question")
     p_ask.add_argument("question")
@@ -82,7 +94,7 @@ def main(argv: list[str] | None = None) -> int:
 
         index = _load_index(args)
         if args.command == "ask":
-            _ask(index, args.question, args.top_k, args.mode)
+            _ask(index, args.question, args.top_k, args.mode, args.web)
         else:  # chat
             print("RAG chat — type a question, or 'quit' to exit.")
             while True:
@@ -93,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
                     break
                 if question.lower() in ("quit", "exit", ""):
                     break
-                _ask(index, question, args.top_k, args.mode)
+                _ask(index, question, args.top_k, args.mode, args.web)
         return 0
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
