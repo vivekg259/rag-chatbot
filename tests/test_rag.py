@@ -39,6 +39,18 @@ class TestRetrieval(unittest.TestCase):
         hits = self.index.search("quantum chromodynamics lattice gauge")
         self.assertEqual(hits, [])
 
+    def test_min_score_drops_weak_matches(self):
+        question = "How does RAG reduce hallucination?"
+        all_hits = self.index.search(question, top_k=10)
+        strong = self.index.search(question, top_k=10, min_score=0.15)
+        self.assertTrue(strong)
+        self.assertLess(len(strong), len(all_hits))
+        self.assertTrue(all(score >= 0.15 for _chunk, score in strong))
+
+    def test_min_score_must_be_between_0_and_1(self):
+        with self.assertRaises(ValueError):
+            self.index.search("What is RAG?", min_score=1.5)
+
     def test_save_and_load_index(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "index.json"
