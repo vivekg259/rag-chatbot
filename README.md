@@ -77,6 +77,11 @@ python -m rag.cli ask "What is the leave policy?" --docs path/to/my_docs
 # Interactive chat
 python -m rag.cli chat --docs path/to/my_docs
 
+# Ignore weak matches (chunks scoring below 0.05 are dropped, so an
+# off-topic question gets an honest "I don't know" instead of a
+# citation to an irrelevant chunk)
+python -m rag.cli ask "What is the leave policy?" --min-score 0.05
+
 # Build a reusable index once, then query it
 python -m rag.cli index --docs path/to/my_docs --save index.json
 python -m rag.cli ask "What is the leave policy?" --index index.json
@@ -113,7 +118,8 @@ Sources:
       (RAG)? Retrieval-Augmented Generation, usually shortened to RAG, is a...
 ```
 
-If nothing relevant is retrieved, the chatbot says it doesn't know instead
+If nothing relevant is retrieved — or every chunk scores below
+`--min-score` — the chatbot says it doesn't know instead
 of inventing an answer — the same behaviour the LLM prompt enforces in
 generated mode.
 

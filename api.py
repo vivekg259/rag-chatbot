@@ -24,6 +24,7 @@ _index = build_index(build_chunks("data/sample_docs"))
 class AskRequest(BaseModel):
     question: str
     top_k: int = 3
+    min_score: float = 0.0
     web: bool = False
 
 
@@ -34,7 +35,8 @@ def health():
 
 @app.post("/ask")
 def ask(req: AskRequest):
-    hits = _index.search(req.question, top_k=req.top_k)
+    hits = _index.search(req.question, top_k=req.top_k,
+                         min_score=req.min_score)
     web_error = None
     if req.web:
         try:
