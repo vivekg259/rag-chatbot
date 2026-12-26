@@ -53,12 +53,21 @@ class TfidfIndex:
         norm = math.sqrt(sum(v * v for v in vec.values())) or 1.0
         return {w: v / norm for w, v in vec.items()}
 
-    def search(self, query: str, top_k: int = 3) -> list[tuple[Chunk, float]]:
+    def search(self, query: str, top_k: int = 3,
+               min_score: float = 0.0) -> list[tuple[Chunk, float]]:
+        """Return top chunks scoring at least min_score (0 to 1).
+
+        A small threshold (e.g. 0.05) drops weak matches that share only
+        a common word with the question, so the chatbot can honestly
+        say it doesn't know instead of citing an irrelevant chunk.
+        """
+        if not 0.0 <= min_score <= 1.0:
+            raise ValueError("min_score must be between 0 and 1")
         q_vec = self._vectorize(tokenize(query))
         scored = []
         for chunk, vec in zip(self.chunks, self.vectors):
             score = sum(q_vec[w] * vec.get(w, 0.0) for w in q_vec)
-            if score > 0:
+            if score > 0 and score >= min_score:
                 scored.append((chunk, round(score, 4)))
         scored.sort(key=lambda item: item[1], reverse=True)
         return scored[:top_k]
@@ -92,11 +101,14 @@ class SentenceTransformerIndex:
         self.embeddings = self.model.encode(
             [c.text for c in chunks], normalize_embeddings=True)
 
-    def search(self, query: str, top_k: int = 3) -> list[tuple[Chunk, float]]:
+    def search(self, query: str, top_k: int = 3,
+               min_score: float = 0.0) -> list[tuple[Chunk, float]]:
+        if not 0.0 <= min_score <= 1.0:
+            raise ValueError("min_score must be between 0 and 1")
         q = self.model.encode([query], normalize_embeddings=True)[0]
         scored = [(chunk, round(float(q @ emb), 4))
                   for chunk, emb in zip(self.chunks, self.embeddings)]
-        scored = [s for s in scored if s[1] > 0]
+        scored = [s for s in scored if s[1] > 0 and s[1] >= min_score]
         scored.sort(key=lambda item: item[1], reverse=True)
         return scored[:top_k]
 

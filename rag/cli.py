@@ -29,8 +29,8 @@ def _load_index(args) -> object:
 
 
 def _ask(index, question: str, top_k: int, mode: str,
-         use_web: bool = False) -> None:
-    hits = index.search(question, top_k=top_k)
+         use_web: bool = False, min_score: float = 0.0) -> None:
+    hits = index.search(question, top_k=top_k, min_score=min_score)
     if use_web:
         try:
             # Local documents stay first; live results extend the same
@@ -63,6 +63,9 @@ def main(argv: list[str] | None = None) -> int:
                        help="tfidf = offline default; sentence-transformers "
                             "= optional local neural embeddings")
         p.add_argument("--top-k", type=int, default=3)
+        p.add_argument("--min-score", type=float, default=0.0,
+                       help="drop chunks scoring below this (0 to 1); "
+                            "try 0.05 to ignore weak matches")
         p.add_argument("--mode", choices=["auto", "extractive", "gemini",
                                           "openai"], default="auto")
         p.add_argument("--web", action="store_true",
@@ -94,7 +97,8 @@ def main(argv: list[str] | None = None) -> int:
 
         index = _load_index(args)
         if args.command == "ask":
-            _ask(index, args.question, args.top_k, args.mode, args.web)
+            _ask(index, args.question, args.top_k, args.mode, args.web,
+                 args.min_score)
         else:  # chat
             print("RAG chat — type a question, or 'quit' to exit.")
             while True:
@@ -105,7 +109,8 @@ def main(argv: list[str] | None = None) -> int:
                     break
                 if question.lower() in ("quit", "exit", ""):
                     break
-                _ask(index, question, args.top_k, args.mode, args.web)
+                _ask(index, question, args.top_k, args.mode, args.web,
+                     args.min_score)
         return 0
     except (OSError, ValueError, RuntimeError) as exc:
         print(f"error: {exc}", file=sys.stderr)
