@@ -82,6 +82,10 @@ python -m rag.cli chat --docs path/to/my_docs
 # citation to an irrelevant chunk)
 python -m rag.cli ask "What is the leave policy?" --min-score 0.05
 
+# Tune chunking: smaller chunks are more focused, larger chunks carry
+# more context; overlap keeps sentences at chunk edges from losing meaning
+python -m rag.cli ask "What is the leave policy?" --chunk-size 300 --overlap 60
+
 # Build a reusable index once, then query it
 python -m rag.cli index --docs path/to/my_docs --save index.json
 python -m rag.cli ask "What is the leave policy?" --index index.json
