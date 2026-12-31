@@ -24,7 +24,8 @@ DEFAULT_DOCS = "data/sample_docs"
 def _load_index(args) -> object:
     if getattr(args, "index", None):
         return TfidfIndex.load(args.index)
-    chunks = build_chunks(args.docs)
+    chunks = build_chunks(args.docs, chunk_size=args.chunk_size,
+                          overlap=args.overlap)
     return build_index(chunks, embedder=args.embedder)
 
 
@@ -71,6 +72,14 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--web", action="store_true",
                        help="also search the live web with Tavily "
                             "(needs TAVILY_API_KEY)")
+        p.add_argument("--chunk-size", type=int, default=600,
+                       help="characters per chunk when reading docs "
+                            "(default: 600; smaller = more focused "
+                            "chunks, larger = more context per chunk)")
+        p.add_argument("--overlap", type=int, default=120,
+                       help="characters shared between neighbouring "
+                            "chunks (default: 120; must be smaller "
+                            "than --chunk-size)")
 
     p_ask = sub.add_parser("ask", help="ask one question")
     p_ask.add_argument("question")
@@ -85,11 +94,17 @@ def main(argv: list[str] | None = None) -> int:
     p_index = sub.add_parser("index", help="build and save an index")
     p_index.add_argument("--docs", default=DEFAULT_DOCS)
     p_index.add_argument("--save", default="index.json")
+    p_index.add_argument("--chunk-size", type=int, default=600,
+                         help="characters per chunk (default: 600)")
+    p_index.add_argument("--overlap", type=int, default=120,
+                         help="characters shared between neighbouring "
+                              "chunks (default: 120)")
 
     args = parser.parse_args(argv)
     try:
         if args.command == "index":
-            chunks = build_chunks(args.docs)
+            chunks = build_chunks(args.docs, chunk_size=args.chunk_size,
+                                  overlap=args.overlap)
             TfidfIndex(chunks).save(args.save)
             print(f"Indexed {len(chunks)} chunks from {args.docs} "
                   f"-> {args.save}")
