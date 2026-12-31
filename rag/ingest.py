@@ -65,6 +65,11 @@ def chunk_text(source: str, text: str, chunk_size: int = 600,
                overlap: int = 120) -> list[Chunk]:
     """Split on paragraph/sentence boundaries into ~chunk_size-char chunks
     with a small overlap so context is not lost at the edges."""
+    if chunk_size <= 0:
+        raise ValueError("chunk_size must be a positive number of characters")
+    if not 0 <= overlap < chunk_size:
+        raise ValueError("overlap must be at least 0 and smaller than "
+                         "chunk_size")
     paragraphs = [p.strip() for p in re.split(r"\n\s*\n", text) if p.strip()]
     pieces: list[str] = []
     for para in paragraphs:
