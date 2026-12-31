@@ -19,6 +19,21 @@ class TestChunking(unittest.TestCase):
         self.assertTrue(chunks)
         self.assertEqual(chunks[0].source, "doc.txt")
 
+    def test_smaller_chunk_size_makes_more_chunks(self):
+        text = "\n\n".join(f"Paragraph number {i} has some words in it."
+                           for i in range(10))
+        big = chunk_text("doc.txt", text, chunk_size=600, overlap=50)
+        small = chunk_text("doc.txt", text, chunk_size=80, overlap=10)
+        self.assertGreater(len(small), len(big))
+
+    def test_invalid_chunk_settings_are_rejected(self):
+        with self.assertRaises(ValueError):
+            chunk_text("doc.txt", "Some text.", chunk_size=0)
+        with self.assertRaises(ValueError):
+            chunk_text("doc.txt", "Some text.", chunk_size=100, overlap=100)
+        with self.assertRaises(ValueError):
+            chunk_text("doc.txt", "Some text.", chunk_size=100, overlap=-1)
+
 
 class TestRetrieval(unittest.TestCase):
     @classmethod
